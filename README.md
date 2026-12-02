@@ -26,8 +26,8 @@ and its SHA-256 is attached next to it, so you can check the download matches th
 | ![Neon](docs/screenshots/theme-neon.png) | ![Ocean](docs/screenshots/theme-ocean.png) | ![Sunset](docs/screenshots/theme-sunset.png) |
 | **Forest** | **Light** | **Clean Up** |
 | ![Forest](docs/screenshots/theme-forest.png) | ![Light](docs/screenshots/theme-light.png) | ![Clean Up](docs/screenshots/clean-up.png) |
-| **Settings** | **RAM safety check** | |
-| ![Settings](docs/screenshots/settings.png) | ![RAM warning](docs/screenshots/ram-warning.png) | |
+| **Settings** | **Advanced** | **RAM safety check** |
+| ![Settings](docs/screenshots/settings.png) | ![Advanced](docs/screenshots/advanced.png) | ![RAM warning](docs/screenshots/ram-warning.png) |
 
 ## How to use
 
@@ -40,13 +40,15 @@ and its SHA-256 is attached next to it, so you can check the download matches th
 > **Tip:** close or uninstall other RGB apps first (iCUE, MSI Center, Armoury Crate, SignalRGB...). Two apps
 > controlling the same lights makes them flicker. The **Clean Up** tab can do this for you.
 
-### 2. Check your devices (Home → Devices)
-- After a few seconds, everything RGB Unify found is listed. Click **Identify** to flash a device white.
+### 2. Check your devices (Home → My devices)
+- After a few seconds, everything RGB Unify found is listed with a simple name (e.g. **RAM stick 1**,
+  **B650 Gaming Plus WiFi**). Hover the **?** next to a name to see its full name. Click **Identify** to flash a device white.
+- Every device has a big **ON / OFF** switch. **OFF** hands the device back: RGB Unify stops sending to it and puts it
+  back in the mode it had before, so its own app (e.g. Glorious Core for a Glorious mouse) can control it.
 - **Fans or strips on the motherboard's ARGB headers (JARGB / ADD_GEN2...):** click **LED count**, then enter
   **Fans × LEDs per fan** for each header (e.g. 3 fans × 8 LEDs). Headers can't detect this themselves, and they stay
-  dark until it's set.
-- Two headers? Choose **Match each other** (same effect on both) or **Flow through** (one long strip).
-- Untick a device to leave it alone.
+  dark until it's set. Home shows a **Set LED count** button when a header is still at 0; the rest is in **Advanced → Devices**.
+- Two headers? In **Advanced → Devices**, choose **Match each other** (same effect on both) or **Flow through** (one long strip).
 
 ### 3. Pick your lighting (Home → Lighting)
 - Click an **effect**, pick the **Main** and **Second** colours (or a quick pick: left-click = Main,
@@ -56,10 +58,11 @@ and its SHA-256 is attached next to it, so you can check the download matches th
 - **GPU Temperature** turns your PC blue when the graphics card is cool and red when it's hot (NVIDIA cards).
   **Screen Ambient** copies the colours along your screen onto the lights, left to right.
 - Keyboards that report a key layout get effects that sweep **across the keys**, not along the wiring order.
-- Each device in **Devices** has its own **Brightness** slider, e.g. to tone down the mouse.
+- Each device has its own **Brightness** slider in **Advanced → Devices**, e.g. to tone down the mouse.
 
-### 4. Fans (Home → Fans), optional
-- **Next fan effect** works like the button on a fan hub. **Follow Lighting** puts the fans back on the main effect.
+### 4. Fans, optional
+- **Next fan effect** (on Home, and in **Advanced → Fans**) works like the button on a fan hub. **Follow Lighting** puts
+  the fans back on the main effect. Everything below is in **Advanced → Fans**.
 - **Each fan its own colour:** click the numbered swatches. Fans are numbered across the whole PC (JARGB 1's fans
   first, then JARGB 2's), up to 12. Click **Test my fans** first: if every fan turns red,
   your hub copies one signal to all fans, and per-fan colours aren't possible with it.
@@ -78,7 +81,7 @@ Most ARGB fan hubs with a button or remote (for example the
 1. Plug the hub's **ARGB sync cable** (5V, 3-pin) into a motherboard ARGB header (JARGB on MSI, ADD_GEN2 on ASUS...).
 2. Switch the hub to **M/B Sync**: press **M/B Sync** on the remote, or hold the hub's button for ~3 seconds.
    Now the hub follows your PC instead of its own effects.
-3. In RGB Unify: **Devices → LED count** for that header → **1 fan × the LEDs in one fan**.
+3. In RGB Unify: **Advanced → Devices → LED count** for that header → **1 fan × the LEDs in one fan**.
 
 **Can each fan be a different colour?** On most hubs, **no**. They have one input and copy the same signal to every
 port, so all their fans always show the same thing, in any app. That's the hardware, not RGB Unify. **Test my fans**
@@ -91,17 +94,18 @@ NZXT RGB & Fan Controller...) are different: most show up in **Devices** on thei
 (or a tool like FanControl) sets the speed of every fan on the hub.
 
 ### 5. Settings
-- **Settings tab:** start with Windows, the tray, **6 themes** and Buy Me a Coffee.
+- **Settings tab:** start with Windows, the tray, **6 themes**, language and Buy Me a Coffee.
 - **Sleep, lock & shortcuts:** lights go off when the PC sleeps (and, if you like, when it's locked) and come back
   after. Shortcuts: **Ctrl+Alt+1 / 2 / 3** switch profile, **Ctrl+Alt+L** lights on/off, **Ctrl+Alt+F** next fan effect.
 - **Game profiles:** pick a program (e.g. `cs2.exe`) and a profile. While it runs, that profile is on; when it
   closes, your previous profile comes back.
 - **Language:** English or **Français** (Automatic follows your Windows language).
 - **Updates:** RGB Unify asks GitHub once a day if there's a newer version and shows a link. It never downloads by itself.
-- **Advanced:** smoothness, **RAM lighting** (off by default, see [RAM safety](#ram-safety)), engine repair, the log.
+- **Advanced tab:** fans, per-device setup, smoothness, **RAM lighting** (off by default, see [RAM safety](#ram-safety)),
+  engine repair and the log.
 
 Stuck? Hover any **?** in the app for help, or open an [issue](../../issues) and attach the log
-(Settings → Advanced → **Open log**).
+(Advanced → System → **Open log**).
 
 ## Features
 
@@ -109,6 +113,8 @@ Stuck? Hover any **?** in the app for help, or open an [issue](../../issues) and
   GPU Temperature, Screen Ambient, Off. Effects flow across every device as if they were one strip, and across the
   keys on per-key keyboards.
 - **3 profiles:** switch from the window, the tray icon or a shortcut, rename them, or let a **game** switch them.
+- **Simple Home tab:** Lighting and your devices, each with a simple name and an **ON / OFF** switch that hands the
+  device back to its own app. Expert settings live on the **Advanced** tab.
 - **Per-device brightness**, **lights off on sleep/lock**, **keyboard shortcuts** and a daily **update check**.
 - **Fans:** give fans their own look with a hub-style "Next fan effect" button, set **each fan its own colour**,
   **line up fans** mounted at different angles, and choose whether RGB Unify or your hub's button is in charge.
@@ -139,8 +145,10 @@ through OpenRGB's SDK network protocol. Motherboard, GPU and RAM lighting need t
 
 On some DDR5 kits, repeated RAM scans by OpenRGB have corrupted the memory's SPD chip and stopped PCs from booting
 ([OpenRGB #4934](https://gitlab.com/CalcProgrammer1/OpenRGB/-/work_items/4934)). So RAM control is **off by default**.
-When turned on, RAM is scanned **at most once per Windows boot**. All of OpenRGB's RAM detectors are switched off for
-every other engine start.
+When turned on, RAM is scanned **at most once each time the PC is switched on** (a restart, a normal power-on or a Fast
+Startup power-on; waking from sleep doesn't count, because the RAM stays powered). All of OpenRGB's RAM detectors,
+including the ones without "DRAM" in their name, are switched off for every other engine start, so OpenRGB doesn't
+even read the RAM's SPD chips then. Each RAM stick also has its own ON / OFF switch on the Home tab.
 
 **Safer option for RAM:** leave RAM control off and use your RAM maker's own app just for the RAM (XPG Prime for
 ADATA/XPG, Kingston FURY CTRL, T-Force Blitz, G.Skill Lighting Control). While RGB Unify's RAM control is off, Clean Up
@@ -174,7 +182,8 @@ The code sticks to C# 5 syntax so the built-in `csc.exe` can compile it.
 | File | What it does |
 |---|---|
 | `Program.cs` | Single instance, `--tray` start, show/exit signals |
-| `MainForm*.cs` | The window: Home (Lighting, Fans, Devices), Clean Up, Settings, tray |
+| `MainForm*.cs` | The window: Home (Lighting, My devices), Clean Up, Settings, Advanced (Fans, Devices, System), tray |
+| `DeviceNames.cs` | Simple device names and the full names behind the "?" |
 | `Engine.cs` | Runs OpenRGB, render loop, zones and fans, RAM safety gate |
 | `OpenRgbClient.cs` | OpenRGB SDK client (protocol v4) |
 | `Effects.cs` | The effects and the Music Sync audio meter |
@@ -191,7 +200,8 @@ RGB Unify is free. If it helped you, you can [buy me a coffee](https://buymeacof
 
 | Version | Highlights |
 |---|---|
-| [**2.7.0**](../../releases/tag/v2.7.0) | GPU Temperature and Screen Ambient effects; game profiles; keyboard shortcuts; lights off on sleep/lock; per-device brightness; fans numbered across headers (up to 12); per-key keyboard effects; update check; **French translation**; issue templates |
+| [**2.8.0**](../../releases/tag/v2.8.0) | **Simpler Home tab** with an **ON / OFF switch per device** (OFF hands it back to its own app); simple device names with the full name behind a "?"; new **Advanced** tab for fans, device setup, RAM and the engine; RAM is found again after a Fast Startup power-on; two more RAM detectors (Patriot Viper) switched off while RAM control is off |
+| [2.7.0](../../releases/tag/v2.7.0) | GPU Temperature and Screen Ambient effects; game profiles; keyboard shortcuts; lights off on sleep/lock; per-device brightness; fans numbered across headers (up to 12); per-key keyboard effects; update check; **French translation**; issue templates |
 | [2.6.0](../../releases/tag/v2.6.0) | Neutral fan hub mode (whichever you used last wins); RAM-only apps like XPG Prime are "fine to keep" while RGB Unify leaves the RAM alone; Revo-style cleanup now covers XPG software and any install folder an uninstaller leaves behind |
 | [2.5.0](../../releases/tag/v2.5.0) | Safety net: a RAM scan that freezes, crashes or hangs switches RAM control off automatically; watchdog force-closes a frozen or runaway engine; crash-loop breaker; fan hub guide |
 | [2.4.0](../../releases/tag/v2.4.0) | Gaming laptop keyboards & light bars, Revo-style leftover cleaning, full Armoury Crate removal (Store app + BIOS reinstall) |
@@ -206,7 +216,7 @@ Every version, with its installer: [Releases](../../releases).
 **I'll consider all edits.** Bug reports, ideas and pull requests are all welcome:
 
 - **Found a bug or a device that isn't detected?** Open an [issue](../../issues) and attach the log
-  (Settings → Advanced → **Open log**).
+  (Advanced → System → **Open log**).
 - **Want to change something?** Fork the repo, make your edit, and open a [pull request](../../pulls).
   Every pull request is built automatically, so you can download and test the result.
 - Please keep the code compiling with `src\build.bat` (C# 5 syntax, no extra tools).

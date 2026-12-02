@@ -113,7 +113,7 @@ Supported: Aorus 15BKF and 17X (keyboard and backlight).	Pris en charge : Aorus 
 Supported: Razer Blade, Blade Pro and Blade Stealth (2016–2023). Close Razer Synapse first.	Pris en charge : Razer Blade, Blade Pro et Blade Stealth (2016–2023). Fermez d'abord Razer Synapse.
 Supported: Dell G-series keyboards. Alienware laptop lighting isn't supported by the engine yet.	Pris en charge : claviers Dell série G. L'éclairage des portables Alienware n'est pas encore pris en charge par le moteur.
 Supported: Clevo-based laptops with the ITE keyboard and light bar controllers.	Pris en charge : portables basés sur Clevo avec les contrôleurs ITE de clavier et de barre lumineuse.
-This laptop's keyboard lighting isn't supported yet. Send the log (Settings > Advanced > Open log) so support can be added.	L'éclairage du clavier de ce portable n'est pas encore pris en charge. Envoyez le journal (Paramètres > Avancé > Ouvrir le journal) pour qu'il puisse être ajouté.
+This laptop's keyboard lighting isn't supported yet. Send the log (Advanced > System > Open log) so support can be added.	L'éclairage du clavier de ce portable n'est pas encore pris en charge. Envoyez le journal (Avancé > Système > Ouvrir le journal) pour qu'il puisse être ajouté.
 Laptop	Portable
 Keyboard	Clavier
 LED Strip	Bande LED
@@ -550,3 +550,47 @@ type:Light	Lumière
 type:Laptop	Portable
 type:Virtual	Virtuel
 type:RAM	RAM
+# 2.8: simpler Home tab, on/off switches, Advanced tab
+My devices	Mes appareils
+Every RGB device RGB Unify found, with a simple name.\nHover the ? next to a name to see its full name.\n\n• ON: RGB Unify controls its lights.\n• OFF: RGB Unify leaves it alone, so its own app\n  (e.g. Glorious Core for a Glorious mouse) can control it.\n• Identify: flashes that device white so you can see which one it is.\n\nLED counts, per-device brightness and fan headers are on the Advanced tab.	Tous les appareils RGB trouvés par RGB Unify, avec un nom simple.\nSurvolez le ? à côté d'un nom pour voir son nom complet.\n\n• OUI : RGB Unify contrôle ses lumières.\n• NON : RGB Unify n'y touche pas, donc sa propre application\n  (par ex. Glorious Core pour une souris Glorious) peut le contrôler.\n• Identifier : fait clignoter l'appareil en blanc pour que vous voyiez lequel c'est.\n\nNombre de LED, luminosité par appareil et connecteurs des ventilateurs : onglet Avancé.
+Something missing? Close other RGB apps (Clean Up tab), then click Rescan hardware.	Il manque quelque chose ? Fermez les autres applications RGB (onglet Nettoyage), puis cliquez sur Relancer la détection.
+Pick an effect and every device that's switched on shows it at once.\n\nYour fans follow it too, unless you gave them their own look\n(Fans below, or Advanced > Fans).\n\nGPU Temperature: blue when cool, red when hot (NVIDIA cards).\nScreen Ambient: your lights follow the colours on your screen.	Choisissez un effet et tous les appareils activés l'affichent en même temps.\n\nVos ventilateurs le suivent aussi, sauf si vous leur avez donné leur propre style\n(Ventilateurs ci-dessous, ou Avancé > Ventilateurs).\n\nTempérature GPU : bleu quand il est froid, rouge quand il est chaud (cartes NVIDIA).\nAmbiance écran : vos lumières suivent les couleurs de votre écran.
+Main and Second are the colours the effect uses.\nClick a big swatch to pick any colour.\n\nQuick picks (the small swatches): left-click sets Main,\nright-click sets Second.	Principale et Secondaire sont les couleurs utilisées par l'effet.\nCliquez sur un grand échantillon pour choisir n'importe quelle couleur.\n\nChoix rapides (les petits échantillons) : clic gauche = Principale,\nclic droit = Secondaire.
+Brightness and speed	Luminosité et vitesse
+Brightness: how bright everything is.\nSpeed: how fast the effect moves.	Luminosité : l'intensité de tout l'éclairage.\nVitesse : la vitesse de l'effet.
+Next fan effect: works like the button on a fan hub. Every click\nswitches the fans to the next look.\nFollow Lighting: fans show the same effect as everything else.\n\nMore fan options (each fan its own colour, line up fans, fan headers,\nfan hubs) are on the Advanced tab.	Effet ventilateur suivant : fonctionne comme le bouton d'un hub de ventilateurs. Chaque clic\npasse les ventilateurs au style suivant.\nSuivre l'éclairage : les ventilateurs affichent le même effet que tout le reste.\n\nPlus d'options (une couleur par ventilateur, aligner les ventilateurs, connecteurs,\nhubs de ventilateurs) dans l'onglet Avancé.
+Now: 	Maintenant : 
+  •  synced	  •  synchronisé
+Off  •  its own app is in charge	Désactivé  •  géré par sa propre appli
+Off  •  left alone	Désactivé  •  RGB Unify n'y touche pas
+Switched off  •  	Désactivé  •  
+ switched off	 désactivé(s)
+ON	OUI
+OFF	NON
+RAM sticks	Barrettes de RAM
+RAM stick 	Barrette de RAM 
+Full name: 	Nom complet : 
+Made by: 	Fabricant : 
+Lighting controller: 	Contrôleur d'éclairage : 
+Type: 	Type : 
+ sticks of this model installed	 barrettes de ce modèle installées
+Installed RAM:	RAM installée :
+The RAM sticks in your PC.	Les barrettes de RAM de votre PC.
+Off  •  RGB Unify doesn't touch the RAM (safest). Switch on to scan for it.	Désactivé  •  RGB Unify ne touche pas à la RAM (le plus sûr). Activez pour la rechercher.
+Needs the PawnIO driver first (see the yellow note above).	Le pilote PawnIO est nécessaire d'abord (voir la note jaune ci-dessus).
+Scanning for RAM...	Recherche de la RAM...
+No RGB RAM was found.	Aucune RAM RGB n'a été trouvée.
+RAM is scanned once each time the PC is switched on, and that's been used up. It shows up again the next time you switch the PC on or restart it.	La RAM est analysée une fois à chaque mise sous tension du PC, et c'est déjà fait. Elle réapparaîtra la prochaine fois que vous allumerez ou redémarrerez le PC.
+Not scanned yet. Click Rescan hardware to scan for it now.	Pas encore analysée. Cliquez sur Relancer la détection pour la rechercher maintenant.
+Set LED count	Définir le nombre de LED
+Fine-tuning for each device. Switching devices on or off is on the Home tab.\n\n• Identify: flashes that device white so you can see which one it is.\n• LED count: how many LEDs your fans/strips have\n  (ARGB headers can't detect this themselves).\n• Match each other: JARGB 1 and JARGB 2 show exactly the same thing.\n  Flow through: the effect runs from one header into the next.\n• Brightness: this device only, on top of the profile's brightness.	Réglages fins pour chaque appareil. Activer ou désactiver un appareil se fait dans l'onglet Accueil.\n\n• Identifier : fait clignoter l'appareil en blanc pour que vous voyiez lequel c'est.\n• Nombre de LED : combien de LED ont vos ventilateurs/bandes\n  (les connecteurs ARGB ne peuvent pas le détecter eux-mêmes).\n• Identiques : JARGB 1 et JARGB 2 affichent exactement la même chose.\n  En continu : l'effet passe d'un connecteur au suivant.\n• Luminosité : cet appareil seulement, en plus de la luminosité du profil.
+Your devices appear here once they're found (see the Home tab).	Vos appareils apparaissent ici dès qu'ils sont trouvés (voir l'onglet Accueil).
+System	Système
+Turn this on to control the lights on your RAM sticks.\n\n• Sync with my effect: RAM joins the effect like everything else.\n• Off (dark): RAM lights are switched off (black).\n\nRAM is scanned once each time the PC is switched on or restarted\n(sleep doesn't count). Each RAM stick can also be switched off\non its own on the Home tab.	Activez cette option pour contrôler les lumières de vos barrettes de RAM.\n\n• Synchroniser avec mon effet : la RAM suit l'effet comme tout le reste.\n• Désactivé (éteint) : les lumières de la RAM sont éteintes (noir).\n\nLa RAM est analysée une fois à chaque mise sous tension ou redémarrage du PC\n(la mise en veille ne compte pas). Chaque barrette peut aussi être désactivée\nséparément dans l'onglet Accueil.
+On some DDR5 kits (XPG Lancer among them) repeated RAM scans have corrupted the memory's SPD chip and stopped PCs from booting. To keep the risk low, RGB Unify scans RAM at most once each time the PC is switched on.	Sur certains kits DDR5 (dont XPG Lancer), des analyses répétées de la RAM ont corrompu la puce SPD de la mémoire et empêché des PC de démarrer. Pour limiter le risque, RGB Unify analyse la RAM au plus une fois à chaque mise sous tension du PC.
+OpenRGB, the engine RGB Unify uses, has open reports of DDR5 RAM whose SPD chip was corrupted when the RAM was scanned repeatedly. Affected PCs would not boot until the memory was repaired or replaced.\n\nRGB Unify scans RAM at most once each time the PC is switched on, to avoid the known trigger, but it cannot rule the risk out. Only turn this on if you accept that risk.	OpenRGB, le moteur utilisé par RGB Unify, fait l'objet de signalements ouverts concernant de la RAM DDR5 dont la puce SPD a été corrompue par des analyses répétées. Les PC touchés ne démarraient plus tant que la mémoire n'était pas réparée ou remplacée.\n\nRGB Unify analyse la RAM au plus une fois à chaque mise sous tension du PC pour éviter le déclencheur connu, mais ne peut pas exclure le risque. N'activez ceci que si vous acceptez ce risque.
+RAM was scanned since the PC was switched on. Found RAM is on the Home tab.	La RAM a été analysée depuis la mise sous tension du PC. La RAM trouvée figure dans l'onglet Accueil.
+RAM was already scanned since the PC was switched on. It's scanned again the next time you switch the PC on or restart it.	La RAM a déjà été analysée depuis la mise sous tension du PC. Elle sera de nouveau analysée la prochaine fois que vous allumerez ou redémarrerez le PC.
+Whichever you used last (neutral)	Le dernier utilisé (neutre)
+Look and language	Apparence et langue
+No RGB found yet. Graphics card lights need the PawnIO driver: install it from the banner on the Home tab.	Aucun RGB trouvé pour l'instant. Les lumières des cartes graphiques ont besoin du pilote PawnIO : installez-le depuis la bannière de l'onglet Accueil.

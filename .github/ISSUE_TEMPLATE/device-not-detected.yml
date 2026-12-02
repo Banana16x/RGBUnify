@@ -5,7 +5,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Thanks for helping add support! The log is the most useful part: **Settings → Advanced → Open log**.
+        Thanks for helping add support! The log is the most useful part: **Advanced → System → Open log**.
   - type: input
     id: device
     attributes:
@@ -58,7 +58,7 @@ body:
     id: log
     attributes:
       label: Log
-      description: Settings → Advanced → Open log, then paste it here (or drag the file in).
+      description: Advanced → System → Open log, then paste it here (or drag the file in).
       render: text
     validations:
       required: true

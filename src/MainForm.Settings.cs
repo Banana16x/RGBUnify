@@ -8,7 +8,8 @@ using System.Windows.Forms;
 
 namespace RGBUnify
 {
-    // Settings tab: general + themes + support on the left, advanced (smoothness, RAM, engine, logs) on the right.
+    // Settings tab: everyday options on the left, language, theme and support on the right.
+    // Expert options (smoothness, RAM, engine, logs) are on the Advanced tab.
     public partial class MainForm
     {
         Button settingsDlButton;
@@ -21,11 +22,11 @@ namespace RGBUnify
             grid.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
             grid.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
             BuildGeneralCard(grid);
-            BuildAdvancedCard(grid);
+            BuildLookCard(grid);
             return grid;
         }
 
-        // ---------- left: general, look, support ----------
+        // ---------- left: everyday options ----------
 
         void BuildGeneralCard(TableLayoutPanel grid)
         {
@@ -90,6 +91,14 @@ namespace RGBUnify
             CheckBox upd = Check("Tell me when a new version is out (checks GitHub once a day)", settings.CheckUpdates);
             upd.CheckedChanged += delegate { settings.CheckUpdates = upd.Checked; settings.Save(); };
             body.Controls.Add(upd);
+
+        }
+
+        // ---------- right: language, look, support ----------
+
+        void BuildLookCard(TableLayoutPanel grid)
+        {
+            FlowLayoutPanel body = MakeCard(grid, "Look and language", null);
 
             body.Controls.Add(Section("Language", "The language of this window. Automatic follows your Windows language\n(French if Windows is in French, English otherwise)."));
             ComboBox lang = new ComboBox { Width = 260, DropDownStyle = ComboBoxStyle.DropDownList, BackColor = Card2, ForeColor = Text1, FlatStyle = FlatStyle.Flat, Margin = new Padding(0, 4, 0, 4) };
@@ -240,234 +249,6 @@ namespace RGBUnify
             catch { try { Process.Start(url); } catch { } }
         }
 
-        // ---------- right: advanced ----------
-
-        CheckBox ramChk;
-        RadioButton ramSync, ramOff;
-        Label ramStatus;
-        bool ramToggleBusy;
-
-        void BuildAdvancedCard(TableLayoutPanel grid)
-        {
-            FlowLayoutPanel body = MakeCard(grid, "Advanced", null);
-
-            body.Controls.Add(Section("Smoothness", "How many times per second the lights update.\nHigher looks smoother but uses a little more CPU.\nBalanced is right for almost everyone."));
-            Panel fpsRow = Row(40);
-            ComboBox fps = new ComboBox { Location = new Point(0, 4), Width = 260, DropDownStyle = ComboBoxStyle.DropDownList, BackColor = Card2, ForeColor = Text1, FlatStyle = FlatStyle.Flat };
-            int[] fpsVals = { 20, 30, 60 };
-            fps.Items.AddRange(new object[] { "Light (20 fps, lowest CPU)", "Balanced (30 fps)", "Ultra smooth (60 fps)" });
-            fps.SelectedIndex = Math.Max(0, Array.IndexOf(fpsVals, settings.Fps));
-            fps.SelectedIndexChanged += delegate { settings.Fps = fpsVals[fps.SelectedIndex]; engine.Fps = settings.Fps; settings.Save(); };
-            fpsRow.Controls.Add(fps);
-            body.Controls.Add(fpsRow);
-
-            body.Controls.Add(Section("RAM lighting (experimental)",
-                "Turn this on to control the lights on your RAM sticks.\n\n" +
-                "• Sync with my effect: RAM joins the effect like everything else.\n" +
-                "• Off (dark): RAM lights are switched off (black).\n\n" +
-                "RAM is scanned once each time Windows starts. If it isn't found,\n" +
-                "use Restart (not Shut down) and it's picked up again."));
-            ramChk = Check("Control RAM lighting", settings.RamEnabled);
-            ramChk.CheckedChanged += delegate { OnRamToggled(); };
-            body.Controls.Add(ramChk);
-            FlowLayoutPanel ramModes = new FlowLayoutPanel { FlowDirection = FlowDirection.LeftToRight, AutoSize = true, BackColor = Color.Transparent, Margin = new Padding(20, 0, 0, 0) };
-            ramSync = new RadioButton { Text = "Sync with my effect", AutoSize = true, ForeColor = Text1, Checked = !settings.RamDark, Cursor = Cursors.Hand, Margin = new Padding(0, 2, 24, 2) };
-            ramOff = new RadioButton { Text = "Off (dark)", AutoSize = true, ForeColor = Text1, Checked = settings.RamDark, Cursor = Cursors.Hand };
-            ramSync.CheckedChanged += delegate { settings.RamDark = ramOff.Checked; engine.RamDark = ramOff.Checked; settings.Save(); };
-            ramModes.Controls.Add(ramSync);
-            ramModes.Controls.Add(ramOff);
-            body.Controls.Add(ramModes);
-            Label ramWarn = Note("On some DDR5 kits (XPG Lancer among them) repeated RAM scans have corrupted the memory's SPD chip " +
-                                 "and stopped PCs from booting. To keep the risk low, RGB Unify scans RAM at most once per Windows start.", Warn);
-            ramWarn.Tag = "stretch";
-            body.Controls.Add(ramWarn);
-            Label ramAlt = Note("Safer option: leave this off and use your RAM maker's own app just for the RAM (XPG Prime for ADATA/XPG, " +
-                                "Kingston FURY CTRL, T-Force Blitz, G.Skill Lighting Control). RGB Unify then never touches the RAM, and Clean Up " +
-                                "marks those apps \"fine to keep\". (MSI Center or Armoury Crate also work, but they grab your motherboard lights too and fight RGB Unify.)", Text2);
-            ramAlt.Tag = "stretch";
-            body.Controls.Add(ramAlt);
-            ramStatus = Note("", Text2);
-            ramStatus.Tag = "stretch";
-            body.Controls.Add(ramStatus);
-            UpdateRamControls();
-
-            body.Controls.Add(Section("RGB engine", "The engine (OpenRGB) does the actual talking to your hardware.\nIt runs hidden. Use Download / repair if lights stop responding\nafter an update."));
-            engineInfo = Note("", Text2);
-            engineInfo.Tag = "stretch";
-            body.Controls.Add(engineInfo);
-            Panel engRow = Row(44);
-            settingsDlButton = MakeButton("Download / repair engine", 0, 4, 220, Card2);
-            settingsDlButton.Click += delegate { engine.BeginInstallEngine(); };
-            engRow.Controls.Add(settingsDlButton);
-            Button folder = MakeButton("Open app folder", 230, 4, 160, Card2);
-            folder.Click += delegate { Process.Start(Engine.AppDir); };
-            engRow.Controls.Add(folder);
-            body.Controls.Add(engRow);
-
-            body.Controls.Add(Section("Troubleshooting", "If something flickers or a device goes missing, open the log\nand send it to whoever is helping you. It lists every\nreconnect and rescan with the time."));
-            Panel tRow = Row(44);
-            Button log = MakeButton("Open log", 0, 4, 140, Card2);
-            log.Click += delegate
-            {
-                if (File.Exists(RGBUnify.Log.FilePath)) Process.Start("notepad.exe", "\"" + RGBUnify.Log.FilePath + "\"");
-                else Lang.Box(this, "No log yet: nothing has gone wrong.", "Log", MessageBoxButtons.OK, MessageBoxIcon.Information);
-            };
-            tRow.Controls.Add(log);
-            Button resetProfiles = MakeButton("Reset all 3 profiles", 150, 4, 190, Card2);
-            resetProfiles.Click += delegate { ResetProfiles(); };
-            tRow.Controls.Add(resetProfiles);
-            body.Controls.Add(tRow);
-        }
-
-        void UpdateRamControls()
-        {
-            ramSync.Enabled = ramOff.Enabled = settings.RamEnabled;
-        }
-
-        void ResetProfiles()
-        {
-            if (Lang.Box(this, "Reset all 3 profiles (names, effects, colours, fans) to the defaults?", "Reset profiles",
-                    MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) != DialogResult.Yes) return;
-            Settings fresh = new Settings();
-            for (int i = 0; i < Settings.ProfileCount; i++) settings.Profiles[i] = fresh.Profiles[i];
-            int active = settings.ActiveProfile;
-            settings.ActiveProfile = (active + 1) % Settings.ProfileCount; // force SwitchProfile to refresh everything
-            SwitchProfile(active);
-        }
-
-        void OnRamToggled()
-        {
-            if (ramToggleBusy) return;
-            if (ramChk.Checked)
-            {
-                if (!ConfirmRamRisk())
-                {
-                    ramToggleBusy = true; ramChk.Checked = false; ramToggleBusy = false;
-                    return;
-                }
-            }
-            settings.RamEnabled = ramChk.Checked;
-            engine.RamEnabled = ramChk.Checked;
-            settings.Save();
-            if (ramChk.Checked && Engine.PawnIOInstalled() && !Engine.SameBoot(settings.RamDetectBoot, Engine.CurrentBoot) &&
-                Lang.Box(this, "Scan for RAM now? Your lights will pause for a few seconds.", "RAM lighting", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes)
-                engine.Rescan();
-            devicesDirty = true;
-            UpdateRamControls();
-            UpdateRamStatus();
-        }
-
-        // A hard stop before RAM control: the button only unlocks after ticking "I understand".
-        bool ConfirmRamRisk()
-        {
-            const string IssueUrl = "https://gitlab.com/CalcProgrammer1/OpenRGB/-/work_items/4934";
-            using (Form f = new Form())
-            {
-                Lang.Hook(f);
-                f.Text = "Turn on RAM lighting?";
-                f.BackColor = Bg; f.ForeColor = Text1; f.Font = Font;
-                f.FormBorderStyle = FormBorderStyle.FixedDialog; f.MaximizeBox = false; f.MinimizeBox = false;
-                f.StartPosition = FormStartPosition.CenterParent; f.ShowInTaskbar = false;
-                f.ClientSize = new Size(560, 330);
-                f.Controls.Add(new Label { Text = "⚠  RAM lighting is experimental", Location = new Point(18, 14), AutoSize = true, Font = new Font("Segoe UI Semibold", 13f), ForeColor = Warn });
-                f.Controls.Add(new Label
-                {
-                    Text = "OpenRGB, the engine RGB Unify uses, has open reports of DDR5 RAM whose SPD chip was corrupted when the RAM " +
-                           "was scanned repeatedly. Affected PCs would not boot until the memory was repaired or replaced.\n\n" +
-                           "RGB Unify scans RAM at most once per Windows start to avoid the known trigger, but it cannot rule the risk out. " +
-                           "Only turn this on if you accept that risk.",
-                    Location = new Point(18, 52), Size = new Size(524, 128), ForeColor = Text1
-                });
-                LinkLabel link = new LinkLabel
-                {
-                    Text = "Read the OpenRGB report (#4934)", Location = new Point(18, 186), AutoSize = true,
-                    LinkColor = Accent, ActiveLinkColor = Warn
-                };
-                link.LinkClicked += delegate { OpenInBrowser(IssueUrl); };
-                f.Controls.Add(link);
-                CheckBox understand = new CheckBox
-                {
-                    Text = "I understand this could stop my PC from booting, and I want to turn it on anyway.",
-                    Location = new Point(18, 222), Size = new Size(524, 40), ForeColor = Text1, Cursor = Cursors.Hand
-                };
-                f.Controls.Add(understand);
-                Button cancel = MakeButton("Keep RAM off", 298, 278, 120, Card2);
-                cancel.DialogResult = DialogResult.Cancel;
-                Button ok = MakeButton("Turn on", 426, 278, 116, Danger);
-                ok.DialogResult = DialogResult.OK;
-                ok.Enabled = false;
-                ok.BackColor = Card2;
-                understand.CheckedChanged += delegate { ok.Enabled = understand.Checked; ok.BackColor = understand.Checked ? Danger : Card2; };
-                f.Controls.Add(cancel); f.Controls.Add(ok);
-                f.CancelButton = cancel;
-                f.Shown += delegate { cancel.Focus(); };
-                return f.ShowDialog(this) == DialogResult.OK && understand.Checked;
-            }
-        }
-
-        // Last thing the safety net switched off, shown on the Settings tab and once in a tray bubble.
-        string safetyMessage;
-
-        void ShowSafetyMessage(string msg)
-        {
-            safetyMessage = msg;
-            tray.ShowBalloonTip(8000, Lang.T("RGB Unify safety net"), Lang.T(msg), ToolTipIcon.Warning);
-            if (ramChk != null && !ramChk.IsDisposed && ramChk.Checked != settings.RamEnabled)
-            {
-                ramToggleBusy = true;
-                ramChk.Checked = settings.RamEnabled;
-                ramToggleBusy = false;
-                UpdateRamControls();
-            }
-            devicesDirty = true;
-        }
-
-        void UpdateRamStatus()
-        {
-            string s;
-            if (!settings.RamEnabled) s = safetyMessage != null && safetyMessage.StartsWith("RAM") ? safetyMessage : "RAM is not scanned or controlled.";
-            else if (!Engine.PawnIOInstalled()) s = "Needs the PawnIO driver (see the banner on the Home tab) before RAM can be found.";
-            else if (engine.RamDetectionThisRun) s = "RAM was scanned this session. Found RAM is synced with everything else.";
-            else if (engine.RamWaitingForReboot) s = "RAM was already scanned this Windows session. Restart your PC (Restart, not Shut down) to scan it again.";
-            else s = "RAM will be scanned the next time the engine starts (at sign-in, or click Rescan hardware).";
-            if (ramStatus.Text != Lang.T(s)) ramStatus.Text = s;
-        }
-
-        void BannerAction()
-        {
-            if (Engine.FindEngineCached() == null) engine.BeginInstallEngine();
-            else engine.BeginInstallPawnIO();
-        }
-
-        // One banner (top of the Lighting card) walks through setup: engine download, then the PawnIO driver.
-        void RefreshBanner(string exe)
-        {
-            bool needPawn = exe != null && !Engine.PawnIOInstalled();
-            string text = null, button = null;
-            if (engine.SetupBusy)
-            {
-                text = engine.SetupTask + "... " + (engine.DownloadPercent >= 0 ? engine.DownloadPercent + "%" : "") +
-                       "\nThis only happens once. Your lights will start as soon as it's done.";
-            }
-            else if (exe == null)
-            {
-                text = (engine.SetupError ?? "The RGB engine isn't installed yet.") + "\nRGB Unify needs it (OpenRGB, ~22 MB) to talk to your hardware.";
-                button = "Try again";
-            }
-            else if (needPawn)
-            {
-                text = "Install the PawnIO driver so motherboard, graphics card and RAM lights can be found.\n" +
-                       (engine.SetupError ?? "It's free, signed, and the official driver OpenRGB uses. Takes a few seconds.");
-                button = "Install PawnIO";
-            }
-            engineBanner.Visible = text != null;
-            if (text == null) return;
-            if (bannerText.Text != Lang.T(text)) bannerText.Text = text;
-            dlButton.Visible = button != null;
-            if (button != null) dlButton.Text = button;
-            dlProgress.Visible = engine.SetupBusy;
-            if (engine.SetupBusy) dlProgress.Value = Math.Max(0, Math.Min(100, engine.DownloadPercent));
-        }
     }
 
     // Theme preview: a mini window in the theme's colours.

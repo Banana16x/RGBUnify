@@ -35,5 +35,5 @@ body:
     id: log
     attributes:
       label: Log
-      description: Settings → Advanced → Open log, then paste it here (or drag the file in).
+      description: Advanced → System → Open log, then paste it here (or drag the file in).
       render: text

@@ -9,9 +9,10 @@ namespace RGBUnify
 {
     // The main window. Split over several files:
     //   MainForm.cs          window, header (tabs + profiles), status bar, themes, shared helpers, tray, timer
-    //   MainForm.Home.cs     Home tab: Lighting, Fans and Devices side by side
+    //   MainForm.Home.cs     Home tab: Lighting and My devices (simple on purpose)
     //   MainForm.Clean.cs    Clean Up tab
-    //   MainForm.Settings.cs Settings tab: general, themes, support, advanced (RAM, engine)
+    //   MainForm.Settings.cs Settings tab: everyday options, language, themes, support
+    //   MainForm.Advanced.cs Advanced tab: fans, device setup, RAM, engine
     public partial class MainForm : Form
     {
         static Color Bg { get { return Theme.Current.Bg; } }
@@ -208,13 +209,13 @@ namespace RGBUnify
 
             Panel header = new Panel { Dock = DockStyle.Top, Height = 72, BackColor = Bg };
             header.Paint += PaintHeader;
-            string[] tabs = { "Home", "Clean Up", "Settings" };
+            string[] tabs = { "Home", "Clean Up", "Settings", "Advanced" };
             for (int i = 0; i < tabs.Length; i++)
             {
                 string n = tabs[i];
                 Button b = new Button
                 {
-                    Text = n, Size = new Size(118, 40), Location = new Point(250 + i * 124, 16), FlatStyle = FlatStyle.Flat,
+                    Text = n, Size = new Size(112, 40), Location = new Point(244 + i * 118, 16), FlatStyle = FlatStyle.Flat,
                     Font = new Font("Segoe UI Semibold", 10.5f), Cursor = Cursors.Hand, UseMnemonic = false
                 };
                 b.FlatAppearance.BorderSize = 0;
@@ -254,6 +255,7 @@ namespace RGBUnify
             pages["Home"] = BuildHomePage();
             pages["Clean Up"] = BuildCleanPage();
             pages["Settings"] = BuildSettingsPage();
+            pages["Advanced"] = BuildAdvancedPage();
             foreach (Control p in pages.Values) { p.Dock = DockStyle.Fill; p.Visible = false; content.Controls.Add(p); }
 
             Controls.Add(content);
@@ -311,12 +313,15 @@ namespace RGBUnify
             tabButtons.Clear();
             effectButtons.Clear();
             if (helpTips != null) { helpTips.Dispose(); helpTips = null; }
+            if (nameTips != null) { nameTips.Dispose(); nameTips = null; }
             // Methods the tray can still call check these for null.
             color1Btn = null; fanNowLbl = null; fanNoteLbl = null; brightSlider = speedSlider = null;
             for (int i = 0; i < profileButtons.Length; i++) profileButtons[i] = null;
             for (int i = 0; i < fanSwatches.Length; i++) fanSwatches[i] = null;
             fanZoneSignature = null;
             deviceSignature = null;
+            setupSignature = null;
+            homeFanLbl = null;
             gpuSignature = null;
             laptopSignature = null;
         }
@@ -408,6 +413,12 @@ namespace RGBUnify
             body.SuspendLayout();
             foreach (Control c in body.Controls)
             {
+                // Tick boxes and radio buttons too long for the card (often translations) wrap instead of sticking out.
+                if (c is CheckBox) { WrapBox((ButtonBase)c, w); continue; }
+                FlowLayoutPanel group = c as FlowLayoutPanel;
+                if (group != null && !"stretch".Equals(c.Tag))
+                    foreach (Control k in group.Controls)
+                        if (k is CheckBox || k is RadioButton) WrapBox((ButtonBase)k, w - group.Margin.Left - k.Margin.Horizontal);
                 if (!"stretch".Equals(c.Tag)) continue;
                 Label lab = c as Label;
                 if (lab != null && lab.AutoSize) { lab.MaximumSize = new Size(w, 0); continue; }
@@ -421,6 +432,16 @@ namespace RGBUnify
             }
             body.ResumeLayout(true);
             TidyScroll(body);
+        }
+
+        static void WrapBox(ButtonBase b, int w)
+        {
+            if (w < 50) return;
+            b.AutoSize = true;
+            if (b.PreferredSize.Width <= w) return;
+            Size text = TextRenderer.MeasureText(b.Text, b.Font, new Size(w - 24, 0), TextFormatFlags.WordBreak);
+            b.AutoSize = false;
+            b.Size = new Size(w, text.Height + 6);
         }
 
         readonly List<FlowLayoutPanel> cardBodies = new List<FlowLayoutPanel>();
@@ -754,6 +775,7 @@ namespace RGBUnify
                 devicesDirty = false;
                 lastDeviceStatus = status;
                 RebuildDevices();
+                RebuildDeviceSetup();
                 RefreshFanZones();
                 RefreshGpus();
                 RefreshLaptop();
@@ -786,6 +808,81 @@ namespace RGBUnify
             Theme t = Theme.Current;
             using (SolidBrush b = new SolidBrush(hover ? t.Accent : t.Card2)) g.FillEllipse(b, r);
             TextRenderer.DrawText(g, "?", Font, r, hover ? Color.White : t.Text1, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
+        }
+    }
+
+    // A big ON/OFF switch. Click (or Space) flips it and raises Toggled.
+    public class ToggleSwitch : Control
+    {
+        bool on, hover;
+        public event EventHandler Toggled;
+
+        public ToggleSwitch()
+        {
+            SetStyle(ControlStyles.SupportsTransparentBackColor | ControlStyles.OptimizedDoubleBuffer | ControlStyles.AllPaintingInWmPaint |
+                     ControlStyles.UserPaint | ControlStyles.ResizeRedraw | ControlStyles.Selectable, true);
+            BackColor = Color.Transparent;
+            Size = new Size(78, 34);
+            Cursor = Cursors.Hand;
+            TabStop = true;
+            Font = new Font("Segoe UI Semibold", 9f);
+        }
+
+        public bool On
+        {
+            get { return on; }
+            set { if (on != value) { on = value; Invalidate(); } }
+        }
+
+        // Sets the state without raising Toggled (e.g. when a confirmation was cancelled).
+        public void SetQuietly(bool value) { On = value; }
+
+        void Flip()
+        {
+            On = !on;
+            if (Toggled != null) Toggled(this, EventArgs.Empty);
+        }
+
+        protected override void OnClick(EventArgs e) { base.OnClick(e); Flip(); }
+        protected override void OnKeyDown(KeyEventArgs e)
+        {
+            base.OnKeyDown(e);
+            if (e.KeyCode == Keys.Space || e.KeyCode == Keys.Enter) { e.Handled = true; Flip(); }
+        }
+        protected override void OnMouseEnter(EventArgs e) { hover = true; Invalidate(); base.OnMouseEnter(e); }
+        protected override void OnMouseLeave(EventArgs e) { hover = false; Invalidate(); base.OnMouseLeave(e); }
+        protected override void OnGotFocus(EventArgs e) { Invalidate(); base.OnGotFocus(e); }
+        protected override void OnLostFocus(EventArgs e) { Invalidate(); base.OnLostFocus(e); }
+
+        static GraphicsPath Pill(RectangleF r)
+        {
+            GraphicsPath p = new GraphicsPath();
+            float d = r.Height;
+            p.AddArc(r.X, r.Y, d, d, 90, 180);
+            p.AddArc(r.Right - d, r.Y, d, d, 270, 180);
+            p.CloseFigure();
+            return p;
+        }
+
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            Graphics g = e.Graphics;
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            Theme t = Theme.Current;
+            RectangleF r = new RectangleF(1, 1, Width - 3, Height - 3);
+            Color track = on ? t.Accent : (hover ? t.Card : t.Bg);
+            using (GraphicsPath p = Pill(r))
+            {
+                using (SolidBrush b = new SolidBrush(track)) g.FillPath(b, p);
+                using (Pen pen = new Pen(on ? t.Accent : t.Text2, Focused ? 2f : 1.5f)) g.DrawPath(pen, p);
+            }
+            float k = r.Height - 8;
+            float kx = on ? r.Right - k - 4 : r.X + 4;
+            using (SolidBrush b = new SolidBrush(on ? Color.White : t.Text2)) g.FillEllipse(b, kx, r.Y + 4, k, k);
+            string text = Lang.T(on ? "ON" : "OFF");
+            Rectangle tr = on ? new Rectangle((int)r.X + 6, 0, (int)(kx - r.X - 6), Height)
+                              : new Rectangle((int)(kx + k), 0, (int)(r.Right - kx - k - 4), Height);
+            TextRenderer.DrawText(g, text, Font, tr, on ? Color.White : t.Text2, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
         }
     }
 

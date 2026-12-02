@@ -200,9 +200,12 @@ namespace RGBUnify
         }
 
         static readonly object saveLock = new object();
+        // Set by screenshot tools: the window can be built from the real settings without ever writing them.
+        public static bool ReadOnly;
 
         public void Save()
         {
+            if (ReadOnly) return;
             lock (saveLock)
             try
             {

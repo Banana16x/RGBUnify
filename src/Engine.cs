@@ -12,7 +12,7 @@ namespace RGBUnify
     public class Engine
     {
         public const string EngineUrl = "https://codeberg.org/OpenRGB/OpenRGB/releases/download/release_1.1/OpenRGB_1.1_Windows_64_8e16de2.zip";
-        const int Port = 6742;
+        static int Port = 6742; // a field (not const) so tests can run a second engine on another port
 
         public readonly EffectRenderer Renderer = new EffectRenderer();
         public HashSet<string> DisabledKeys = new HashSet<string>();
@@ -194,9 +194,44 @@ namespace RGBUnify
             return !DisabledKeys.Contains(d.Key);
         }
 
+        // Switching a device off hands it back: RGB Unify stops sending to it, never puts it in Direct mode again,
+        // and puts it back in the mode it was in before (so its own app, e.g. Glorious Core, or its onboard effect
+        // is in charge). Switching it on takes it over again.
         public void SetEnabled(RgbDevice d, bool on)
         {
-            if (on) DisabledKeys.Remove(d.Key); else DisabledKeys.Add(d.Key);
+            // Copy-on-write: the engine thread reads this set every frame.
+            HashSet<string> keys = new HashSet<string>(DisabledKeys);
+            if (on) keys.Remove(d.Key); else keys.Add(d.Key);
+            DisabledKeys = keys;
+            pendingHandovers.Enqueue(new KeyValuePair<string, bool>(d.Key, on));
+        }
+
+        readonly System.Collections.Concurrent.ConcurrentQueue<KeyValuePair<string, bool>> pendingHandovers =
+            new System.Collections.Concurrent.ConcurrentQueue<KeyValuePair<string, bool>>();
+        // The mode each device was in before RGB Unify switched it to Direct (device key -> mode index, mode). Engine thread only.
+        readonly Dictionary<string, KeyValuePair<int, RgbMode>> ownModes = new Dictionary<string, KeyValuePair<int, RgbMode>>();
+
+        void ProcessHandovers()
+        {
+            KeyValuePair<string, bool> h;
+            bool any = false;
+            while (pendingHandovers.TryDequeue(out h))
+            {
+                any = true;
+                lastStatic.Remove(h.Key);
+                lastStaticAt.Remove(h.Key);
+                lastNative.Remove(h.Key);
+                if (h.Value) { reloadRequested = true; continue; } // the reload switches it to Direct again
+                RgbDevice d = null;
+                foreach (RgbDevice x in Devices) if (x.Key == h.Key) d = x;
+                KeyValuePair<int, RgbMode> own;
+                if (d == null || !ownModes.TryGetValue(h.Key, out own) || own.Key >= d.Modes.Count) continue;
+                client.UpdateMode(d.Index, own.Key, own.Value);
+                lastSent.Remove(d.Index);
+                Log.Write("Handed " + d.Name + " back to its own mode \"" + own.Value.Name + "\"");
+                reloadRequested = true;
+            }
+            if (any) UpdateStatus(Devices);
         }
 
         public void Identify(RgbDevice d)
@@ -222,8 +257,12 @@ namespace RGBUnify
         [System.Runtime.InteropServices.DllImport("winmm.dll")] static extern uint timeBeginPeriod(uint ms);
         [System.Runtime.InteropServices.DllImport("winmm.dll")] static extern uint timeEndPeriod(uint ms);
 
+        // Set by screenshot tools: build the window without starting or talking to the engine.
+        public static bool PreviewOnly;
+
         public void Start()
         {
+            if (PreviewOnly) return;
             timeBeginPeriod(1); // default 15.6ms sleep granularity makes animation uneven
             running = true;
             worker = new Thread(Loop);
@@ -341,11 +380,14 @@ namespace RGBUnify
         // OpenRGB's RAM detectors probe and remap addresses on the memory SMBus. On some DDR5 boards (XPG Lancer
         // among them) repeating that within one Windows session - rescans, engine restarts, sleep/wake - has
         // corrupted SPD data and stopped PCs from POSTing (OpenRGB issue #4934). So RAM detection is opt-in and
-        // runs at most once per boot; every other engine start has all RAM detectors switched off.
+        // runs at most once per power-on (see CurrentBoot); every other engine start has all RAM detectors switched off.
 
         static readonly string[] RamDetectors = {
             "Corsair DRAM", "Corsair Vengeance RGB DRAM", "Crucial Ballistix", "ENE SMBus DRAM", "Gigabyte RGB Fusion 2 DRAM",
-            "HyperX DRAM", "Kingston Fury DDR4 DRAM", "Kingston Fury DDR5 DRAM", "T-Force Xtreem DDR4 DRAM"
+            "HyperX DRAM", "Kingston Fury DDR4 DRAM", "Kingston Fury DDR5 DRAM", "T-Force Xtreem DDR4 DRAM",
+            // RAM detectors without DRAM in their name. Any RAM detector left on makes OpenRGB read every stick's SPD chip
+            // at each engine start ("Detecting I2C DRAM modules"), even with RAM control off.
+            "Patriot Viper", "Patriot Viper Steel"
         };
 
         public bool RamEnabled;
@@ -355,9 +397,50 @@ namespace RGBUnify
 
         [System.Runtime.InteropServices.DllImport("kernel32.dll")] static extern ulong GetTickCount64();
 
+        // When the PC was last switched on (UTC ticks). With Fast Startup (on by default), Shut down + power on keeps
+        // Windows' kernel session, so the kernel's boot time stays days old even though the PC, RAM included, really
+        // was powered off. Windows logs Kernel-Boot event 27 at every start: normal boot, Fast Startup and resume from
+        // hibernation (all of them power the RAM off), but not after sleep (the RAM stays powered). The later of the
+        // two times is the start of the RAM's current power-on.
         public static long CurrentBoot
         {
-            get { return DateTime.UtcNow.Ticks - (long)GetTickCount64() * TimeSpan.TicksPerMillisecond; }
+            get
+            {
+                long kernel = DateTime.UtcNow.Ticks - (long)GetTickCount64() * TimeSpan.TicksPerMillisecond;
+                return Math.Max(kernel, LastPowerOnEvent());
+            }
+        }
+
+        static long powerOnEvent;
+        static DateTime powerOnReadAt = DateTime.MinValue;
+        static readonly object powerOnLock = new object();
+
+        // Time of the newest Kernel-Boot event 27, or 0 if the event log can't be read. Re-read at most once a minute.
+        static long LastPowerOnEvent()
+        {
+            lock (powerOnLock)
+            {
+                if ((DateTime.UtcNow - powerOnReadAt).TotalSeconds < 60) return powerOnEvent;
+                powerOnReadAt = DateTime.UtcNow;
+                try
+                {
+                    System.Diagnostics.Eventing.Reader.EventLogQuery q = new System.Diagnostics.Eventing.Reader.EventLogQuery("System",
+                        System.Diagnostics.Eventing.Reader.PathType.LogName,
+                        "*[System[Provider[@Name='Microsoft-Windows-Kernel-Boot'] and (EventID=27)]]");
+                    q.ReverseDirection = true; // newest first
+                    using (System.Diagnostics.Eventing.Reader.EventLogReader r = new System.Diagnostics.Eventing.Reader.EventLogReader(q))
+                    using (System.Diagnostics.Eventing.Reader.EventRecord e = r.ReadEvent())
+                    {
+                        if (e != null && e.TimeCreated.HasValue)
+                        {
+                            long t = e.TimeCreated.Value.ToUniversalTime().Ticks;
+                            if (t <= DateTime.UtcNow.Ticks) powerOnEvent = t;
+                        }
+                    }
+                }
+                catch { }
+                return powerOnEvent;
+            }
         }
 
         public static bool SameBoot(long a, long b)
@@ -434,11 +517,13 @@ namespace RGBUnify
             string val = enabled ? "true" : "false";
             string text = File.Exists(path) ? File.ReadAllText(path) : "";
             List<string> missing = new List<string>(RamDetectors);
-            text = System.Text.RegularExpressions.Regex.Replace(text, "\"([^\"]*(DRAM|Ballistix)[^\"]*)\"(\\s*):(\\s*)(true|false)",
+            // Anything with DRAM or Ballistix in its name, plus the exact Patriot names (not "Patriot Viper V550", a mouse).
+            text = System.Text.RegularExpressions.Regex.Replace(text,
+                "\"((?:[^\"]*(?:DRAM|Ballistix)[^\"]*)|Patriot Viper|Patriot Viper Steel)\"(\\s*):(\\s*)(true|false)",
                 delegate (System.Text.RegularExpressions.Match m)
                 {
                     missing.Remove(m.Groups[1].Value);
-                    return "\"" + m.Groups[1].Value + "\"" + m.Groups[3].Value + ":" + m.Groups[4].Value + val;
+                    return "\"" + m.Groups[1].Value + "\"" + m.Groups[2].Value + ":" + m.Groups[3].Value + val;
                 });
             if (missing.Count > 0)
             {
@@ -626,10 +711,12 @@ namespace RGBUnify
 
         void UpdateStatus(List<RgbDevice> list)
         {
-            int leds = 0;
-            foreach (RgbDevice d in list) leds += d.LedCount;
+            int leds = 0, on = 0;
+            foreach (RgbDevice d in list) if (IsEnabled(d)) { on++; leds += d.LedCount; }
+            int off = list.Count - on;
             if (list.Count > 0)
-                SetStatus(list.Count + " device" + (list.Count == 1 ? "" : "s") + " synced • " + leds + " LEDs" + (DetectionDone ? "" : " (still scanning)"));
+                SetStatus(on + " device" + (on == 1 ? "" : "s") + " synced • " + leds + " LEDs" + (off > 0 ? " • " + off + " switched off" : "") +
+                          (DetectionDone ? "" : " (still scanning)"));
             else
                 SetStatus(DetectionDone ? "No RGB devices found" : "Scanning for RGB hardware...");
         }
@@ -639,7 +726,15 @@ namespace RGBUnify
             List<RgbDevice> list = client.LoadDevices();
             int switched = 0;
             foreach (RgbDevice d in list)
-                if (d.SupportsDirect && !d.InDirectMode) { client.SetCustomMode(d.Index); switched++; }
+            {
+                // Remember the device's own mode before taking it over, so switching it off can give it back.
+                // Devices that can't stream keep the first mode seen (afterwards they show RGB Unify's static colour).
+                bool valid = d.ActiveMode >= 0 && d.ActiveMode < d.Modes.Count;
+                if (valid && (d.SupportsDirect ? !d.InDirectMode : !ownModes.ContainsKey(d.Key)))
+                    ownModes[d.Key] = new KeyValuePair<int, RgbMode>(d.ActiveMode, d.Modes[d.ActiveMode].Copy());
+                // Devices switched off in the app are left in whatever mode they're in.
+                if (d.SupportsDirect && !d.InDirectMode && IsEnabled(d)) { client.SetCustomMode(d.Index); switched++; }
+            }
             Log.Write("Reload (" + reason + "): " + list.Count + " devices, " + switched + " switched to Direct");
             lock (devLock) devices = list;
             lastSent.Clear();
@@ -683,6 +778,7 @@ namespace RGBUnify
                     }
                     int[] rz;
                     while (pendingResizes.TryDequeue(out rz)) client.ResizeZone(rz[0], rz[1], rz[2]);
+                    ProcessHandovers();
                     // Hotplug notifications arrive in bursts; wait for them to settle before reloading once.
                     bool listSettled = client.DeviceListChanged && (now - client.LastListUpdate).TotalMilliseconds > 1500;
                     if (reloadRequested || lastCount < 0 || listSettled)

@@ -340,6 +340,13 @@ namespace RGBUnify
         public uint Flags, SpeedMin, SpeedMax, BrightnessMin, BrightnessMax, ColorsMin, ColorsMax;
         public uint Speed, Brightness, Direction, ColorMode;
         public Rgb[] Colors = new Rgb[0];
+
+        public RgbMode Copy()
+        {
+            RgbMode m = (RgbMode)MemberwiseClone();
+            m.Colors = (Rgb[])Colors.Clone();
+            return m;
+        }
     }
 
     public class RgbZone
